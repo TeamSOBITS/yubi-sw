@@ -42,7 +42,21 @@
   <!-- mesh_dir: a gripper build other than the yubi-hw one brings its own meshes under the same file names.
        finger_parts: the finger visual is split by material (<finger>.STL red pad, <finger>_metal.STL,
        <finger>_black.STL) instead of one mesh. -->
-  <xacro:macro name="yubi_hand" params="hand_prefix mesh_dir:=${finger_mesh_dir} finger_parts:=false">
+  <!-- finger_collision_parts > 0: the finger collision is that many convex meshes <finger>_col_<i>.STL
+       (i = 0 .. n-1) instead of the single <finger>_col.STL, for a concave grip surface. -->
+  <xacro:macro name="yubi_finger_collisions" params="stem n i:=0">
+    <xacro:if value="${i &lt; n}">
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="${stem}_col_${i}.STL"/>
+        </geometry>
+      </collision>
+      <xacro:yubi_finger_collisions stem="${stem}" n="${n}" i="${i + 1}"/>
+    </xacro:if>
+  </xacro:macro>
+
+  <xacro:macro name="yubi_hand" params="hand_prefix mesh_dir:=${finger_mesh_dir} finger_parts:=false finger_collision_parts:=0">
     <link name="${hand_prefix}_hand_root">
       <!-- Visuals from the yubi-hw gripper assembly (tools/build_gripper_meshes.py); collision stays a box -->
       <visual>
@@ -126,12 +140,15 @@
           <material name="yubi_black"/>
         </visual>
       </xacro:if>
-      <collision>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
-        <geometry>
-          <mesh filename="${mesh_dir}/hand_${hand_prefix}_right_finger_link_col.STL"/>
-        </geometry>
-      </collision>
+      <xacro:if value="${finger_collision_parts == 0}">
+        <collision>
+          <origin xyz="0 0 0" rpy="0 0 0"/>
+          <geometry>
+            <mesh filename="${mesh_dir}/hand_${hand_prefix}_right_finger_link_col.STL"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+      <xacro:yubi_finger_collisions stem="${mesh_dir}/hand_${hand_prefix}_right_finger_link" n="${finger_collision_parts}"/>
       <!-- finger approximated as a 0.11 x 0.02 x 0.03 m bar along x -->
       <xacro:yubi_box_inertial mass="${finger_mass}" x="0.11" y="0.02" z="0.03" xyz="0.055 0 0"/>
     </link>
@@ -177,12 +194,15 @@
           <material name="yubi_black"/>
         </visual>
       </xacro:if>
-      <collision>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
-        <geometry>
-          <mesh filename="${mesh_dir}/hand_${hand_prefix}_left_finger_link_col.STL"/>
-        </geometry>
-      </collision>
+      <xacro:if value="${finger_collision_parts == 0}">
+        <collision>
+          <origin xyz="0 0 0" rpy="0 0 0"/>
+          <geometry>
+            <mesh filename="${mesh_dir}/hand_${hand_prefix}_left_finger_link_col.STL"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+      <xacro:yubi_finger_collisions stem="${mesh_dir}/hand_${hand_prefix}_left_finger_link" n="${finger_collision_parts}"/>
       <!-- finger approximated as a 0.11 x 0.02 x 0.03 m bar along x -->
       <xacro:yubi_box_inertial mass="${finger_mass}" x="0.11" y="0.02" z="0.03" xyz="0.055 0 0"/>
     </link>
