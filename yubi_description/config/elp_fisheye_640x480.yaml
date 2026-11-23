@@ -1,0 +1,25 @@
+# ELP-USBFHD01M-L180 wrist camera (OV2710, 180 deg fisheye) in its 640x480 mode, as the YUBI gripper uses it.
+# Mean KB4 (cv2.fisheye = ROS "equidistant") board calibration of 9 ELP wrist units; k2..k4 are the
+# self-calibration population priors; one model for both wrists. Source: airoa-org/yubi-real2sim,
+# real2sim wrist profile elp-mean-wrist-rgb (robosuite_env/rendering/wrist_render_profiles.py).
+# ROS camera_info format: usb_cam camera_info_url, xacro.load_yaml (yubi_hand.macro.xacro), simulators.
+image_width: 640
+image_height: 480
+camera_name: elp_fisheye
+camera_matrix:
+  rows: 3
+  cols: 3
+  data: [270.47, 0.0, 320.5, 0.0, 270.47, 242.5, 0.0, 0.0, 1.0]
+distortion_model: equidistant
+distortion_coefficients:
+  rows: 1
+  cols: 4
+  data: [-0.0426, -0.002615, -0.0013373, 0.00012556]
+rectification_matrix:
+  rows: 3
+  cols: 3
+  data: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+projection_matrix:
+  rows: 3
+  cols: 4
+  data: [270.47, 0.0, 320.5, 0.0, 0.0, 270.47, 242.5, 0.0, 0.0, 0.0, 1.0, 0.0]

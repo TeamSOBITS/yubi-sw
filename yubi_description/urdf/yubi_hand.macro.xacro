@@ -14,6 +14,19 @@
   <xacro:property name="cam_mass" value="0.03"/>
   <xacro:property name="finger_mass" value="0.04"/>
 
+  <!-- Wrist camera (ELP-USBFHD01M-L180, 640x480): calibration in ROS camera_info form, the file usb_cam
+       publishes on the real gripper; robots mounting the gripper read their simulated camera from it -->
+  <xacro:property name="yubi_cam_info_file" value="$(find yubi_description)/config/elp_fisheye_640x480.yaml"/>
+  <xacro:property name="yubi_cam_info" value="${xacro.load_yaml(yubi_cam_info_file)}"/>
+  <xacro:property name="yubi_cam_width" value="${yubi_cam_info['image_width']}"/>
+  <xacro:property name="yubi_cam_height" value="${yubi_cam_info['image_height']}"/>
+  <xacro:property name="yubi_cam_fx" value="${yubi_cam_info['camera_matrix']['data'][0]}"/>
+  <xacro:property name="yubi_cam_fy" value="${yubi_cam_info['camera_matrix']['data'][4]}"/>
+  <xacro:property name="yubi_cam_cx" value="${yubi_cam_info['camera_matrix']['data'][2]}"/>
+  <xacro:property name="yubi_cam_cy" value="${yubi_cam_info['camera_matrix']['data'][5]}"/>
+  <!-- equidistant (KB4) k1..k4 -->
+  <xacro:property name="yubi_cam_k" value="${yubi_cam_info['distortion_coefficients']['data']}"/>
+
   <xacro:macro name="yubi_box_inertial" params="mass x y z xyz">
     <inertial>
       <origin xyz="${xyz}" rpy="0 0 0"/>
