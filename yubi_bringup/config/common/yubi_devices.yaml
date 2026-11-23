@@ -7,6 +7,8 @@ left_camera/usb_cam:
     pixel_format: "mjpeg2rgb"
     io_method: "mmap"
     camera_name: "left_camera"
+    # Shared ELP wrist calibration (camera_info_manager warns that its camera_name differs, and uses it)
+    camera_info_url: "package://yubi_description/config/elp_fisheye_640x480.yaml"
     frame_id: "left_camera_optical_frame"
     controls:
       brightness: 50
@@ -22,6 +24,8 @@ right_camera/usb_cam:
     pixel_format: "mjpeg2rgb"
     io_method: "mmap"
     camera_name: "right_camera"
+    # Shared ELP wrist calibration (camera_info_manager warns that its camera_name differs, and uses it)
+    camera_info_url: "package://yubi_description/config/elp_fisheye_640x480.yaml"
     frame_id: "right_camera_optical_frame"
     controls:
       brightness: 50
