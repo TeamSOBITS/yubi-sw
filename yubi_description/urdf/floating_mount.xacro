@@ -48,7 +48,8 @@
       <xacro:floating_virtual_link name="${p}_pitch_link" />
       <xacro:floating_virtual_joint prefix="${prefix}" name="yaw" type="revolute" axis="0 0 1" parent="${p}_pitch_link" child="${prefix}_mount_link" lower="${-yaw_limit}" upper="${yaw_limit}" velocity="${velocity}" />
     </xacro:if>
-    <link name="${prefix}_mount_link" />
+    <!-- end of the yaw joint when floating: a massless moving body has a negative/undefined mass in PhysX -->
+    <xacro:floating_virtual_link name="${prefix}_mount_link" />
   </xacro:macro>
 
   <!-- ros2_control <joint> entries of the 6 virtual joints (position command, for streaming a tracked pose) -->
