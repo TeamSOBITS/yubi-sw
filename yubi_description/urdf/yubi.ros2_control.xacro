@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!-- ros2_control <joint> entries of one YUBI gripper, to put inside the host's <ros2_control> system:
+     the right finger is commanded (0 = closed .. yubi_finger_open of the included variant), the left one
+     follows by mimic and only reports state. Real-hardware servo params are the host's (not wired yet). -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="yubi_ros2_control_joints" params="side">
+    <joint name="${side}_right_finger_joint">
+      <command_interface name="position">
+        <param name="min">0.0</param>
+        <param name="max">${yubi_finger_open}</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+    <joint name="${side}_left_finger_joint">
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+      <state_interface name="effort"/>
+    </joint>
+  </xacro:macro>
+</robot>

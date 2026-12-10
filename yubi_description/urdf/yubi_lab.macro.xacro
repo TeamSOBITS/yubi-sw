@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!-- Lab build of the YUBI gripper (Onshape assembly YUBI4SOBIT_HOME, XM430 servo): the yubi_hand macro with the
+     lab meshes (meshes/lab, from sobit_home_description/tools/yubi_meshes_from_onshape.py) and BOM masses.
+     Include one variant file per description: it sets the yubi_hand globals and yubi_gripper / yubi_frames. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find yubi_description)/urdf/yubi_hand.macro.xacro"/>
+
+  <!-- file:// so Gazebo resolves the meshes -->
+  <xacro:property name="yubi_lab_mesh_dir" value="file://$(find yubi_description)/meshes/lab"/>
+  <!-- BOM masses [kg]: palm = case, plates, servo, shafts; camera = bracket + ELP module (25 g, vendor);
+       finger = metal attachment, t30 pad, flap, gear -->
+  <xacro:property name="palm_mass"   value="0.229"/>
+  <xacro:property name="cam_mass"    value="0.031"/>
+  <xacro:property name="finger_mass" value="0.073"/>
+  <!-- Finger collision: convex parts (pad and attachment cut into 7 mm slabs, gear, flap);
+       0.14 mm mean off the pad grip surface in PhysX -->
+  <xacro:property name="yubi_finger_collision_parts" value="32"/>
+
+  <!-- Frames for the host robot, per side: camera frame on <side>_hand_cam_link (ELP-USBFHD01M-L180 on the
+       10 deg down bracket, lens front), grasp centre on <side>_hand_root (pads reach 0.0055 to 0.089) -->
+  <xacro:property name="yubi_lab_frames" value="${dict(cam_xyz='-0.0032 0.0 0.0', cam_rpy='0.0 ' + str(radians(10.0)) + ' 0.0', tcp_xyz='0.055 0.0 0.0')}"/>
+  <xacro:property name="yubi_frames" value="${dict(left=yubi_lab_frames, right=yubi_lab_frames)}"/>
+  <!-- Finger open limit (rad), the ros2_control command range -->
+  <xacro:property name="yubi_finger_open" value="${finger_upper_limit}"/>
+
+  <xacro:macro name="yubi_gripper" params="side">
+    <xacro:yubi_hand hand_prefix="${side}" mesh_dir="${yubi_lab_mesh_dir}" finger_parts="true"
+                     finger_collision_parts="${yubi_finger_collision_parts}"/>
+  </xacro:macro>
+</robot>

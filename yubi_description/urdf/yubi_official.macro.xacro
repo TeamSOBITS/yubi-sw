@@ -1,0 +1,123 @@
+<?xml version="1.0"?>
+<!-- Official YUBI gripper (YUBI Gripper DYNAMIXEL) as AIRoA's yubi-real2sim MJCF models it; same link and joint
+     names as the lab / yubi-hw builds. Meshes and frames.yaml in meshes/official (CERN-OHL-W-2.0), made by
+     tools/yubi_official_meshes_from_mjcf.py. Include one variant file per description. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- Wrist camera calibration (yubi_cam_*) and materials; its yubi_hand macro is not used -->
+  <xacro:include filename="$(find yubi_description)/urdf/yubi_hand.macro.xacro"/>
+
+  <xacro:property name="yubi_official_dir" value="$(find yubi_description)/meshes/official"/>
+  <xacro:property name="yubi_official" value="${xacro.load_yaml(yubi_official_dir + '/frames.yaml')}"/>
+  <!-- file:// so Gazebo resolves the meshes -->
+  <xacro:property name="yubi_official_uri" value="file://${yubi_official_dir}"/>
+  <!-- Finger joint range of the MJCF: 0 = closed (pads parallel), 0.7854 = open; the ros2_control command range -->
+  <xacro:property name="yubi_finger_open" value="${yubi_official['right']['right_finger']['range'][1]}"/>
+
+  <!-- Frames for the host robot, per side: camera frame on <side>_hand_cam_link (tilted as the MJCF wrist camera,
+       set back along the view as yubi-real2sim renders it), grasp centre (MJCF site eef) on <side>_hand_root -->
+  <xacro:property name="yubi_frames" value="${dict((s, dict(
+      cam_xyz=' '.join(str(v) for v in yubi_official[s]['hand_cam'].get('camera_xyz', [0.0, 0.0, 0.0])),
+      cam_rpy=' '.join(str(v) for v in yubi_official[s]['hand_cam']['camera_rpy']),
+      tcp_xyz=' '.join(str(v) for v in yubi_official[s]['eef']))) for s in ('left', 'right'))}"/>
+
+  <xacro:macro name="yubi_official_material" params="name">
+    <xacro:property name="c" value="${yubi_official['materials'][name]}" />
+    <material name="yubi_official_${name}">
+      <color rgba="${c[0]} ${c[1]} ${c[2]} ${c[3]}" />
+    </material>
+  </xacro:macro>
+  <xacro:yubi_official_material name="black" />
+  <xacro:yubi_official_material name="lilac" />
+  <xacro:yubi_official_material name="white" />
+  <xacro:yubi_official_material name="blue" />
+  <xacro:yubi_official_material name="orange" />
+  <xacro:yubi_official_material name="yellow" />
+  <xacro:yubi_official_material name="red" />
+
+  <!-- One visual per colour (<part>_<colour>.STL), then convex parts <part>_col_<i>.STL, then the inertial -->
+  <xacro:macro name="yubi_official_visuals" params="stem colours i:=0">
+    <xacro:if value="${i &lt; len(colours)}">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="${stem}_${colours[i]}.STL" />
+        </geometry>
+        <material name="yubi_official_${colours[i]}" />
+      </visual>
+      <xacro:yubi_official_visuals stem="${stem}" colours="${colours}" i="${i + 1}" />
+    </xacro:if>
+  </xacro:macro>
+  <xacro:macro name="yubi_official_collisions" params="stem n i:=0">
+    <xacro:if value="${i &lt; n}">
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="${stem}_col_${i}.STL" />
+        </geometry>
+      </collision>
+      <xacro:yubi_official_collisions stem="${stem}" n="${n}" i="${i + 1}" />
+    </xacro:if>
+  </xacro:macro>
+  <xacro:macro name="yubi_official_link" params="name side part">
+    <xacro:property name="p" value="${yubi_official[side][part]}" />
+    <xacro:property name="I" value="${p['inertial']['inertia']}" />
+    <link name="${name}">
+      <xacro:yubi_official_visuals stem="${yubi_official_uri}/${side}/${part}" colours="${p['visuals']}" />
+      <xacro:yubi_official_collisions stem="${yubi_official_uri}/${side}/${part}" n="${p['collisions']}" />
+      <inertial>
+        <origin xyz="${' '.join(str(v) for v in p['inertial']['com'])}" rpy="0 0 0" />
+        <mass value="${p['inertial']['mass']}" />
+        <inertia ixx="${I[0]}" ixy="${I[1]}" ixz="${I[2]}" iyy="${I[3]}" iyz="${I[4]}" izz="${I[5]}" />
+      </inertial>
+    </link>
+  </xacro:macro>
+
+  <!-- side: left | right = AIRoA's yubi_left.xml / yubi_right.xml build -->
+  <xacro:macro name="yubi_gripper" params="side">
+    <xacro:property name="g" value="${yubi_official[side]}"/>
+    <!-- Origin at the MJCF body hand_root; axes as the lab build (x to the fingers, z to the camera) -->
+    <xacro:yubi_official_link name="${side}_hand_root" side="${side}" part="hand_root" />
+
+    <joint name="${side}_camera_joint" type="fixed">
+      <origin xyz="${' '.join(str(v) for v in g['hand_cam']['xyz'])}" rpy="0 0 0" />
+      <parent link="${side}_hand_root" />
+      <child link="${side}_hand_cam_link" />
+    </joint>
+    <!-- Camera bracket and ELP module; origin at the MJCF wrist camera -->
+    <xacro:yubi_official_link name="${side}_hand_cam_link" side="${side}" part="hand_cam" />
+
+    <!-- Same sign convention as the lab build: positive = open; the left finger mirrors the right one -->
+    <joint name="${side}_right_finger_joint" type="revolute">
+      <origin xyz="${' '.join(str(v) for v in g['right_finger']['xyz'])}" rpy="0 0 0" />
+      <parent link="${side}_hand_root" />
+      <child link="${side}_right_finger_link" />
+      <axis xyz="0 0 -1" />
+      <limit lower="${g['right_finger']['range'][0]}" upper="${g['right_finger']['range'][1]}" effort="5" velocity="2" />
+    </joint>
+    <xacro:yubi_official_link name="${side}_right_finger_link" side="${side}" part="right_finger" />
+    <joint name="${side}_right_finger_tip_joint" type="fixed">
+      <origin xyz="${' '.join(str(v) for v in g['right_finger']['tip'])}" rpy="0 0 0" />
+      <parent link="${side}_right_finger_link" />
+      <child link="${side}_right_finger_tip_link" />
+    </joint>
+    <!-- Far end of the rubber pad, on its grip face -->
+    <link name="${side}_right_finger_tip_link" />
+
+    <joint name="${side}_left_finger_joint" type="revolute">
+      <origin xyz="${' '.join(str(v) for v in g['left_finger']['xyz'])}" rpy="0 0 0" />
+      <parent link="${side}_hand_root" />
+      <child link="${side}_left_finger_link" />
+      <axis xyz="0 0 -1" />
+      <limit lower="${-g['left_finger']['range'][1]}" upper="${-g['left_finger']['range'][0]}" effort="5" velocity="2" />
+      <mimic joint="${side}_right_finger_joint" multiplier="-1" offset="0" />
+    </joint>
+    <xacro:yubi_official_link name="${side}_left_finger_link" side="${side}" part="left_finger" />
+    <joint name="${side}_left_finger_tip_joint" type="fixed">
+      <origin xyz="${' '.join(str(v) for v in g['left_finger']['tip'])}" rpy="0 0 0" />
+      <parent link="${side}_left_finger_link" />
+      <child link="${side}_left_finger_tip_link" />
+    </joint>
+    <link name="${side}_left_finger_tip_link" />
+
+  </xacro:macro>
+</robot>

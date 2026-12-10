@@ -8,3 +8,14 @@
 The generated meshes are derived from the yubi-hw design files, which are licensed under
 CERN-OHL-W v2 (Copyright 2026 Toyota Motor Corporation); that licence applies to them.
 Frame: `<side>_hand_root` (`camera_elp.STL`: `<side>_hand_cam_link`), metres.
+
+## Variants (`urdf/yubi_<variant>.macro.xacro`)
+
+| Dir | Variant | Source |
+|---|---|---|
+| (this dir) | `default` (`yubi_hand`) | yubi-hw gripper assembly, above |
+| `lab/` | `lab` | lab build (Onshape YUBI4SOBIT_HOME, XM430 servo), split per material, 32 convex finger collision parts; made by `sobit_home_description/tools/yubi_meshes_from_onshape.py`. Derived from yubi-hw (CERN-OHL-W v2) |
+| `official/` | `official` | AIRoA yubi-real2sim MJCF, see `official/README.md` (CERN-OHL-W v2); made by `tools/yubi_official_meshes_from_mjcf.py` |
+
+`urdf/yubi_standalone.urdf.xacro` (`variant`, `side`, `mount:=fixed|floating`) shows one gripper without a robot:
+`ros2 launch yubi_description display.launch.py variant:=lab mount:=floating`.

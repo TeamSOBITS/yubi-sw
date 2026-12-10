@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!-- One YUBI gripper without a robot. variant: default (yubi-hw meshes) | lab | official.
+     mount:=fixed welds it to world; mount:=floating adds 6 virtual joints <side>_float_{x,y,z,roll,pitch,yaw}_joint. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="yubi">
+  <xacro:arg name="side"    default="right"/>
+  <xacro:arg name="variant" default="lab"/>
+  <xacro:arg name="mount"   default="fixed"/>
+  <xacro:property name="variant" value="$(arg variant)"/>
+  <xacro:unless value="${variant in ('default', 'lab', 'official')}">
+    ${xacro.fatal("variant must be 'default', 'lab' or 'official'")}
+  </xacro:unless>
+  <xacro:if value="${variant == 'default'}">
+    <xacro:include filename="$(find yubi_description)/urdf/yubi_hand.macro.xacro"/>
+    <xacro:macro name="yubi_gripper" params="side">
+      <xacro:yubi_hand hand_prefix="${side}"/>
+    </xacro:macro>
+  </xacro:if>
+  <xacro:unless value="${variant == 'default'}">
+    <xacro:include filename="$(find yubi_description)/urdf/yubi_${variant}.macro.xacro"/>
+  </xacro:unless>
+  <xacro:include filename="$(find yubi_description)/urdf/floating_mount.xacro"/>
+
+  <link name="world"/>
+  <xacro:floating_mount prefix="$(arg side)" mount="$(arg mount)" parent="world"/>
+  <joint name="$(arg side)_hand_root_joint" type="fixed">
+    <parent link="$(arg side)_mount_link"/>
+    <child link="$(arg side)_hand_root"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+  <xacro:yubi_gripper side="$(arg side)"/>
+</robot>
