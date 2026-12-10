@@ -5,6 +5,13 @@
   <xacro:arg name="side"    default="right"/>
   <xacro:arg name="variant" default="lab"/>
   <xacro:arg name="mount"   default="fixed"/>
+  <!-- none (description only) | mock | gz; gz reads controllers_yaml (absolute path). Real servo: not wired yet -->
+  <xacro:arg name="hardware"         default="none"/>
+  <xacro:arg name="controllers_yaml" default=""/>
+  <xacro:property name="hardware" value="$(arg hardware)"/>
+  <xacro:unless value="${hardware in ('none', 'mock', 'gz')}">
+    ${xacro.fatal("yubi standalone: hardware must be none, mock or gz")}
+  </xacro:unless>
   <xacro:property name="variant" value="$(arg variant)"/>
   <xacro:unless value="${variant in ('default', 'lab', 'official')}">
     ${xacro.fatal("variant must be 'default', 'lab' or 'official'")}
@@ -19,6 +26,10 @@
     <xacro:include filename="$(find yubi_description)/urdf/yubi_${variant}.macro.xacro"/>
   </xacro:unless>
   <xacro:include filename="$(find yubi_description)/urdf/floating_mount.xacro"/>
+  <xacro:include filename="$(find yubi_description)/urdf/yubi.ros2_control.xacro"/>
+  <xacro:if value="${variant == 'default'}">
+    <xacro:property name="yubi_finger_open" value="${finger_upper_limit}"/>
+  </xacro:if>
 
   <link name="world"/>
   <xacro:floating_mount prefix="$(arg side)" mount="$(arg mount)" parent="world"/>
@@ -28,4 +39,17 @@
     <origin xyz="0 0 0" rpy="0 0 0"/>
   </joint>
   <xacro:yubi_gripper side="$(arg side)"/>
+
+  <xacro:unless value="${hardware == 'none'}">
+    <ros2_control name="$(arg side)_yubi_system" type="system">
+      <xacro:standalone_hardware hardware="${hardware}"/>
+      <xacro:yubi_ros2_control_joints side="$(arg side)"/>
+      <xacro:if value="${'$(arg mount)' == 'floating'}">
+        <xacro:floating_mount_ros2_control_joints prefix="$(arg side)"/>
+      </xacro:if>
+    </ros2_control>
+    <xacro:if value="${hardware == 'gz'}">
+      <xacro:standalone_gz_plugin controllers_yaml="$(arg controllers_yaml)"/>
+    </xacro:if>
+  </xacro:unless>
 </robot>

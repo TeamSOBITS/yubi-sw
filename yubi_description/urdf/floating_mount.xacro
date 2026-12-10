@@ -47,4 +47,51 @@
     </xacro:if>
     <link name="${prefix}_mount_link" />
   </xacro:macro>
+
+  <!-- ros2_control <joint> entries of the 6 virtual joints (position command, for streaming a tracked pose) -->
+  <xacro:macro name="floating_mount_ros2_control_joint" params="name lower upper">
+    <joint name="${name}">
+      <command_interface name="position">
+        <param name="min">${lower}</param>
+        <param name="max">${upper}</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">${0.5 if name.endswith('_z_joint') else 0.0}</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+  <xacro:macro name="floating_mount_ros2_control_joints" params="prefix travel:=2.0">
+    <xacro:floating_mount_ros2_control_joint name="${prefix}_float_x_joint" lower="${-travel}" upper="${travel}" />
+    <xacro:floating_mount_ros2_control_joint name="${prefix}_float_y_joint" lower="${-travel}" upper="${travel}" />
+    <xacro:floating_mount_ros2_control_joint name="${prefix}_float_z_joint" lower="0.0" upper="${travel}" />
+    <xacro:floating_mount_ros2_control_joint name="${prefix}_float_roll_joint" lower="${-pi}" upper="${pi}" />
+    <xacro:floating_mount_ros2_control_joint name="${prefix}_float_pitch_joint" lower="${-pi}" upper="${pi}" />
+    <xacro:floating_mount_ros2_control_joint name="${prefix}_float_yaw_joint" lower="${-pi}" upper="${pi}" />
+  </xacro:macro>
+
+  <!-- <ros2_control> hardware of a standalone hand: mock (mock_components), gz (gz_ros2_control; the plugin
+       reads controllers_yaml) or dynamixel (port, baud) -->
+  <xacro:macro name="standalone_hardware" params="hardware port:=/dev/ttyUSB0 baud:=2000000">
+    <hardware>
+      <xacro:if value="${hardware == 'mock'}">
+        <plugin>mock_components/GenericSystem</plugin>
+      </xacro:if>
+      <xacro:if value="${hardware == 'gz'}">
+        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+      </xacro:if>
+      <xacro:if value="${hardware == 'dynamixel'}">
+        <plugin>dynamixel_hardware/DynamixelHardware</plugin>
+        <param name="port_name">${port}</param>
+        <param name="baud_rate">${baud}</param>
+      </xacro:if>
+    </hardware>
+  </xacro:macro>
+  <xacro:macro name="standalone_gz_plugin" params="controllers_yaml">
+    <gazebo>
+      <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+        <parameters>${controllers_yaml}</parameters>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
 </robot>
