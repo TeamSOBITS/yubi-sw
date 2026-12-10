@@ -20,9 +20,10 @@
     </joint>
   </xacro:macro>
 
-  <!-- yaw_limit: +-range of the yaw joint (a tracked pose that turns around needs more than pi, unwrapped yaw);
+  <!-- yaw_limit / roll_limit: +-range of the yaw / roll joint (a tracked pose that turns around or rolls the wrist
+       past pi needs more, unwrapped angles);
        velocity: limit of all six joints [m/s, rad/s] -->
-  <xacro:macro name="floating_mount" params="prefix mount parent travel:=2.0 yaw_limit:=${pi} velocity:=2.0">
+  <xacro:macro name="floating_mount" params="prefix mount parent travel:=2.0 yaw_limit:=${pi} roll_limit:=${pi} velocity:=2.0">
     <xacro:unless value="${mount in ('fixed', 'floating')}">
       ${xacro.fatal("mount must be 'fixed' or 'floating'")}
     </xacro:unless>
@@ -41,7 +42,7 @@
       <xacro:floating_virtual_link name="${p}_y_link" />
       <xacro:floating_virtual_joint prefix="${prefix}" name="z" type="prismatic" axis="0 0 1" parent="${p}_y_link" child="${p}_z_link" lower="0.0" upper="${travel}" velocity="${velocity}" />
       <xacro:floating_virtual_link name="${p}_z_link" />
-      <xacro:floating_virtual_joint prefix="${prefix}" name="roll" type="revolute" axis="1 0 0" parent="${p}_z_link" child="${p}_roll_link" lower="${-pi}" upper="${pi}" velocity="${velocity}" />
+      <xacro:floating_virtual_joint prefix="${prefix}" name="roll" type="revolute" axis="1 0 0" parent="${p}_z_link" child="${p}_roll_link" lower="${-roll_limit}" upper="${roll_limit}" velocity="${velocity}" />
       <xacro:floating_virtual_link name="${p}_roll_link" />
       <xacro:floating_virtual_joint prefix="${prefix}" name="pitch" type="revolute" axis="0 1 0" parent="${p}_roll_link" child="${p}_pitch_link" lower="${-pi}" upper="${pi}" velocity="${velocity}" />
       <xacro:floating_virtual_link name="${p}_pitch_link" />
@@ -63,11 +64,11 @@
       <state_interface name="velocity"/>
     </joint>
   </xacro:macro>
-  <xacro:macro name="floating_mount_ros2_control_joints" params="prefix travel:=2.0 yaw_limit:=${pi}">
+  <xacro:macro name="floating_mount_ros2_control_joints" params="prefix travel:=2.0 yaw_limit:=${pi} roll_limit:=${pi}">
     <xacro:floating_mount_ros2_control_joint name="${prefix}_float_x_joint" lower="${-travel}" upper="${travel}" />
     <xacro:floating_mount_ros2_control_joint name="${prefix}_float_y_joint" lower="${-travel}" upper="${travel}" />
     <xacro:floating_mount_ros2_control_joint name="${prefix}_float_z_joint" lower="0.0" upper="${travel}" />
-    <xacro:floating_mount_ros2_control_joint name="${prefix}_float_roll_joint" lower="${-pi}" upper="${pi}" />
+    <xacro:floating_mount_ros2_control_joint name="${prefix}_float_roll_joint" lower="${-roll_limit}" upper="${roll_limit}" />
     <xacro:floating_mount_ros2_control_joint name="${prefix}_float_pitch_joint" lower="${-pi}" upper="${pi}" />
     <xacro:floating_mount_ros2_control_joint name="${prefix}_float_yaw_joint" lower="${-yaw_limit}" upper="${yaw_limit}" />
   </xacro:macro>
