@@ -1,5 +1,6 @@
 <?xml version="1.0"?>
-<!-- One YUBI gripper without a robot. variant: default (yubi-hw meshes) | lab | official.
+<!-- One YUBI gripper without a robot. variant: default (yubi-hw meshes) | lab | official (these two with the
+     wrist camera and TCP frames robots use, yubi_frames.xacro).
      mount:=fixed welds it to world; mount:=floating adds 6 virtual joints <side>_float_{x,y,z,roll,pitch,yaw}_joint. -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="yubi">
   <xacro:arg name="side"    default="right"/>
@@ -39,6 +40,10 @@
     <origin xyz="0 0 0" rpy="0 0 0"/>
   </joint>
   <xacro:yubi_gripper side="$(arg side)"/>
+  <xacro:unless value="${variant == 'default'}">
+    <xacro:include filename="$(find yubi_description)/urdf/yubi_frames.xacro"/>
+    <xacro:yubi_frames_links side="$(arg side)"/>
+  </xacro:unless>
 
   <xacro:unless value="${hardware == 'none'}">
     <ros2_control name="$(arg side)_yubi_system" type="system">

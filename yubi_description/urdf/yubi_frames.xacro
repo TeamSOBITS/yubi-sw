@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<!-- Wrist camera and TCP frames of a YUBI gripper under the mount names robots use (hand_<side>_camera_link,
+     hand_<side>_camera_optical_frame, hand_<side>_end_effector_link). Needs the variant's yubi_frames
+     (yubi_lab / yubi_official macro): camera pose on <side>_hand_cam_link, TCP on <side>_hand_root. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="yubi_frames_links" params="side">
+    <xacro:property name="f" value="${yubi_frames[side]}"/>
+    <joint name="hand_${side}_camera_joint" type="fixed">
+      <parent link="${side}_hand_cam_link"/>
+      <child link="hand_${side}_camera_link"/>
+      <origin xyz="${f['cam_xyz']}" rpy="${f['cam_rpy']}"/>
+    </joint>
+    <link name="hand_${side}_camera_link"/>
+    <!-- optical frame: z forward, x right, y down -->
+    <joint name="hand_${side}_camera_optical_joint" type="fixed">
+      <parent link="hand_${side}_camera_link"/>
+      <child link="hand_${side}_camera_optical_frame"/>
+      <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+    </joint>
+    <link name="hand_${side}_camera_optical_frame"/>
+    <joint name="hand_${side}_end_effector_joint" type="fixed">
+      <parent link="${side}_hand_root"/>
+      <child link="hand_${side}_end_effector_link"/>
+      <origin xyz="${f['tcp_xyz']}" rpy="0 0 0"/>
+    </joint>
+    <link name="hand_${side}_end_effector_link"/>
+  </xacro:macro>
+</robot>

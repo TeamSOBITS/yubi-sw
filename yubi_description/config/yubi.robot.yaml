@@ -1,0 +1,60 @@
+# YUBI gripper alone (one side, lab or official build): its joints, controllers and wrist camera. Robots that carry it
+# attach the exported gripper at their own flange, with these names (mount = hand_<side>, e.g. SOBIT HOME hand_left).
+schema_version: 2
+robot_id: yubi
+version: "0.1.0"
+namespace: yubi
+description_package: yubi_description
+
+urdf:
+  xacro: urdf/yubi_standalone.urdf.xacro
+  args:
+    side: right      # left | right
+    variant: lab     # lab | official (default: yubi-hw meshes, without the camera and TCP frames)
+    mount: fixed
+
+base_frame: world
+joint_states_topic: joint_states
+
+groups:
+  # one servo; <side>_left_finger_joint mirrors it (rack and pinion)
+  - name: hand_left
+    controller: hand_left_position_controller
+    requires: {side: left}
+    uncommanded_joints: [left_left_finger_joint]
+    joints: [left_right_finger_joint]
+  - name: hand_right
+    controller: hand_right_position_controller
+    requires: {side: right}
+    uncommanded_joints: [right_left_finger_joint]
+    joints: [right_right_finger_joint]
+
+sensors:
+  # Wrist camera (yubi_frames.xacro): ELP-USBFHD01M-L180 fisheye in its 640x480 mode, calibration config/elp_fisheye_640x480.yaml
+  cameras:
+    - name: hand_left_camera
+      frame: hand_left_camera_link
+      model: elp_usbfhd01m_l180
+      requires: {side: left}
+      color:
+        frame: hand_left_camera_optical_frame
+        raw_topic: hand_left_camera/color/image_raw
+        compressed_topic: hand_left_camera/color/image_raw/compressed
+        info_topic: hand_left_camera/color/camera_info
+        width: 640
+        height: 480
+        fps: 30
+    - name: hand_right_camera
+      frame: hand_right_camera_link
+      model: elp_usbfhd01m_l180
+      requires: {side: right}
+      color:
+        frame: hand_right_camera_optical_frame
+        raw_topic: hand_right_camera/color/image_raw
+        compressed_topic: hand_right_camera/color/image_raw/compressed
+        info_topic: hand_right_camera/color/camera_info
+        width: 640
+        height: 480
+        fps: 30
+
+excluded_joints: []
