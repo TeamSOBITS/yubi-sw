@@ -9,6 +9,7 @@ ROBOT_NAME = 'floating_ee'
 BRINGUP_PACKAGE = 'yubi_description'
 ENABLE_TF_PREFIX = 'false'
 ROBOT_COORDS_Z = '0.0'
+ISAAC_SPAWNS_ITSELF = True  # robot.launch.py spawns the grippers and the head camera (sim_launch)
 HAND = 'yubi'
 
 
@@ -29,15 +30,25 @@ def module_arguments(sim):
                                   description='Pose drive: natural frequency [Hz] (critically damped)'),
             DeclareLaunchArgument('drive_max_force', default_value='50.0',
                                   description='Pose drive: force limit [N] (gravity compensated on top)'),
-            DeclareLaunchArgument('drive_max_torque', default_value='5.0', description='Pose drive: torque limit [N m]'),
+            DeclareLaunchArgument('drive_max_torque', default_value='5.0',
+                                  description='Pose drive: torque limit [N m]'),
         ]
     return args
 
 
-def mujoco_robot_mjcf(context, root):
-    """The exported gripper of the first side present; robot.launch.py takes the other side's next to it."""
+def _gripper_file(context, root, fmt, ext):
     c = context.launch_configurations
     side = 'left' if c.get('hand_left_type', HAND) != 'none' else 'right'
     model = c.get('yubi_model', 'lab')
-    return os.path.join(root, 'mjcf', 'end_effectors', f'{HAND}_{side}' if model == 'lab' else f'{HAND}_{model}_{side}',
-                        f'{HAND}.xml')
+    return os.path.join(root, fmt, 'end_effectors', f'{HAND}_{side}' if model == 'lab' else f'{HAND}_{model}_{side}',
+                        f'{HAND}.{ext}')
+
+
+def mujoco_robot_mjcf(context, root):
+    """The exported gripper of the first side present; robot.launch.py takes the other side's next to it."""
+    return _gripper_file(context, root, 'mjcf', 'xml')
+
+
+def isaac_robot_usd(context, root):
+    """The exported gripper USD of the first side present; robot.launch.py spawns both sides and the head camera."""
+    return _gripper_file(context, root, 'usd', 'usd')
