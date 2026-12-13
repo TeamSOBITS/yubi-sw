@@ -17,6 +17,13 @@
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>rviz2</exec_depend>
   <exec_depend>xacro</exec_depend>
+  <!-- the floating rig (launch/robot.launch.py, sim_minimal.launch.py) -->
+  <exec_depend>sobits_robot_descriptor</exec_depend>
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>joint_state_broadcaster</exec_depend>
+  <exec_depend>joint_trajectory_controller</exec_depend>
+  <exec_depend>image_transport</exec_depend>
+  <exec_depend>sobits_sim_worlds</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

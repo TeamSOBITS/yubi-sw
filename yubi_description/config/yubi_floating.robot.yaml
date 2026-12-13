@@ -1,0 +1,46 @@
+# The floating rig with YUBI grippers (robot floating_ee): the grippers and a head camera, no robot body, for
+# teleoperated data collection. Each gripper's root is a free body posed by the simulator's pose drive (target from
+# sobits_teleop); its finger, wrist camera and TCP come from the gripper's own descriptor (end_effectors).
+schema_version: 2
+robot_id: yubi_floating
+version: "0.2.0"
+namespace: floating_ee
+description_package: yubi_description
+
+urdf:
+  xacro: urdf/yubi_floating.urdf.xacro
+  args:
+    hand_left_type: yubi     # yubi | none
+    hand_right_type: yubi
+    variant: lab             # lab | official
+    head_camera: "true"
+
+base_frame: base_footprint
+joint_states_topic: joint_states
+groups: []
+
+end_effectors:
+  - side: left
+    type_arg: hand_left_type
+    args: {variant: variant}
+  - side: right
+    type_arg: hand_right_type
+    args: {variant: variant}
+
+sensors:
+  # No raw_topic: the recorder stores only the JPEG stream; the raw image is still published
+  cameras:
+    - name: head_camera
+      frame: head_camera_link
+      model: sim_pinhole_90deg
+      requires: {head_camera: "true"}
+      color:
+        frame: head_camera_color_optical_frame
+        compressed_topic: head_camera/color/image_raw/compressed
+        info_topic: head_camera/color/camera_info
+        encoding: rgb8
+        width: 1280
+        height: 720
+        fps: 30
+
+excluded_joints: []

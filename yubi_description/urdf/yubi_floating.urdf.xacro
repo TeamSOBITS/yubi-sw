@@ -1,0 +1,92 @@
+<?xml version="1.0"?>
+<!-- The floating rig (robot floating_ee): YUBI grippers (lab or official) and a head camera, no robot, for
+     teleoperated data collection. In a simulator each gripper root (<side>_mount_link) and the head camera are free
+     bodies posed by the simulator's pose drive; it publishes world -> root on TF, so their joints are floating here.
+     Mock: the grippers are fixed to world and there is no head camera. base_footprint is the Quest data frame. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="yubi_floating">
+  <xacro:arg name="hand_left_type"  default="yubi"/>  <!-- yubi | none -->
+  <xacro:arg name="hand_right_type" default="yubi"/>
+  <xacro:arg name="variant"         default="lab"/>   <!-- lab | official -->
+  <!-- none (description only) | mock | mujoco (real servos: not wired yet) -->
+  <xacro:arg name="hardware"        default="none"/>
+  <xacro:arg name="namespace"       default="floating_ee"/>  <!-- mujoco: entities <namespace>_hand_<side> -->
+  <xacro:arg name="world_xyz"       default="0 0 0"/>  <!-- base_footprint in the world -->
+  <xacro:arg name="world_yaw"       default="0"/>
+  <xacro:arg name="head_camera"     default="true"/>   <!-- simulators only -->
+  <xacro:property name="hardware" value="$(arg hardware)"/>
+  <xacro:property name="variant" value="$(arg variant)"/>
+  <xacro:property name="sim" value="${hardware == 'mujoco'}"/>
+  <xacro:unless value="${hardware in ('none', 'mock', 'mujoco')}">
+    ${xacro.fatal("yubi_floating: hardware must be none, mock or mujoco")}
+  </xacro:unless>
+  <xacro:unless value="${variant in ('lab', 'official')}">${xacro.fatal("yubi_floating: variant must be lab or official")}</xacro:unless>
+  <xacro:property name="sides" value="${[s for s, t in (('left', '$(arg hand_left_type)'), ('right', '$(arg hand_right_type)')) if t != 'none']}"/>
+  <xacro:unless value="${'$(arg hand_left_type)' in ('yubi', 'none') and '$(arg hand_right_type)' in ('yubi', 'none') and sides}">
+    ${xacro.fatal("yubi_floating: hand_left_type and hand_right_type must be yubi or none, at least one yubi")}
+  </xacro:unless>
+
+  <xacro:include filename="$(find yubi_description)/urdf/yubi_${variant}.macro.xacro"/>
+  <xacro:include filename="$(find yubi_description)/urdf/yubi_frames.xacro"/>
+  <xacro:include filename="$(find yubi_description)/urdf/floating_mount.xacro"/>
+  <xacro:include filename="$(find yubi_description)/urdf/yubi.ros2_control.xacro"/>
+
+  <link name="world"/>
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="world"/>
+    <child link="base_footprint"/>
+    <origin xyz="$(arg world_xyz)" rpy="0 0 $(arg world_yaw)"/>
+  </joint>
+  <link name="base_footprint"/>
+
+  <xacro:macro name="rig_gripper" params="side">
+    <joint name="${side}_mount_joint" type="${'floating' if sim else 'fixed'}">
+      <parent link="world"/>
+      <child link="${side}_mount_link"/>
+      <origin xyz="0 ${0.15 if side == 'left' else -0.15} 0.5" rpy="0 0 0"/>
+    </joint>
+    <xacro:floating_virtual_link name="${side}_mount_link"/>
+    <joint name="${side}_hand_root_joint" type="fixed">
+      <parent link="${side}_mount_link"/>
+      <child link="${side}_hand_root"/>
+    </joint>
+    <xacro:yubi_gripper side="${side}"/>
+    <xacro:yubi_frames_links side="${side}"/>
+  </xacro:macro>
+  <xacro:if value="${'left' in sides}"><xacro:rig_gripper side="left"/></xacro:if>
+  <xacro:if value="${'right' in sides}"><xacro:rig_gripper side="right"/></xacro:if>
+
+  <!-- Head camera (simulators): follows the headset through its pose target -->
+  <xacro:if value="${sim and '$(arg head_camera)' == 'true'}">
+    <joint name="head_camera_joint" type="floating">
+      <parent link="world"/>
+      <child link="head_camera_link"/>
+    </joint>
+    <link name="head_camera_link"/>
+    <joint name="head_camera_optical_joint" type="fixed">
+      <parent link="head_camera_link"/>
+      <child link="head_camera_color_optical_frame"/>
+      <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+    </joint>
+    <link name="head_camera_color_optical_frame"/>
+  </xacro:if>
+
+  <!-- One hardware component per gripper: in MuJoCo each gripper is its own entity -->
+  <xacro:macro name="rig_gripper_control" params="side">
+    <ros2_control name="hand_${side}_system" type="system">
+      <xacro:if value="${sim}">
+        <hardware>
+          <plugin>mujoco_ros2_control/MujocoRemoteSystem</plugin>
+          <param name="entity">$(arg namespace)_hand_${side}</param>
+        </hardware>
+      </xacro:if>
+      <xacro:unless value="${sim}">
+        <xacro:standalone_hardware hardware="${hardware}"/>
+      </xacro:unless>
+      <xacro:yubi_ros2_control_joints side="${side}"/>
+    </ros2_control>
+  </xacro:macro>
+  <xacro:unless value="${hardware == 'none'}">
+    <xacro:if value="${'left' in sides}"><xacro:rig_gripper_control side="left"/></xacro:if>
+    <xacro:if value="${'right' in sides}"><xacro:rig_gripper_control side="right"/></xacro:if>
+  </xacro:unless>
+</robot>
