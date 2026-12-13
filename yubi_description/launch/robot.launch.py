@@ -7,7 +7,7 @@ finger trajectories. Description, finger controllers and cameras follow config/y
 - mujoco: each gripper (the exported end effector of yubi_model, mujoco_robot and its other side) and the head
   camera are entities <ns>_hand_<side> / <ns>_head_camera of the running mujoco_sim_server with a pose drive (its
   clamped PD wrench every physics step; the head camera, a mocap body, is set to its target). The server publishes
-  world -> root on TF; the controller_manager runs here with one MujocoRemoteSystem per gripper.
+  world -> root on TF; the controller_manager runs here with one SimEntitySystem per gripper.
 base_footprint is the Quest data frame, at robot_coords_* in the world.
 """
 import math
@@ -160,7 +160,7 @@ def launch_setup(context):
             actions.append(spawn(ns, f'{ns}_head_camera', f.name, world(SPAWN['head']),
                                  {**drive(f'{ns}_head_camera', 'head_camera/pose_target'),
                                   cam + 'frame_name': 'head_camera_color_optical_frame', cam + 'depth_topic': ''}))
-    # MuJoCo: MujocoRemoteSystem attaches to the spawned entities (it waits for them while configuring)
+    # MuJoCo: SimEntitySystem attaches to the spawned entities (it waits for them while configuring)
     actions.append(Node(package='controller_manager', executable='ros2_control_node', namespace=ns, output='log',
                         parameters=[yaml_path, {'use_sim_time': sim}],
                         remappings=[('controller_manager/robot_description', 'robot_description')]))

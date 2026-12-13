@@ -75,7 +75,7 @@
     <ros2_control name="hand_${side}_system" type="system">
       <xacro:if value="${sim}">
         <hardware>
-          <plugin>mujoco_ros2_control/MujocoRemoteSystem</plugin>
+          <plugin>mujoco_ros2_control/SimEntitySystem</plugin>
           <param name="entity">$(arg namespace)_hand_${side}</param>
         </hardware>
       </xacro:if>
