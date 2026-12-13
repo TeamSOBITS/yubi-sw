@@ -57,4 +57,13 @@ sensors:
         height: 480
         fps: 30
 
+# TCP of each side (the hand's own; a robot carrying the hand adds its reference_frame / control, end_effectors[].ee)
+ee:
+  - name: left
+    ee_link: hand_left_end_effector_link
+    requires: {side: left}
+  - name: right
+    ee_link: hand_right_end_effector_link
+    requires: {side: right}
+
 excluded_joints: []
