@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!-- Gazebo (gz Harmonic) wrist camera of a YUBI gripper (include after yubi_hand.macro.xacro: yubi_cam_*): the ELP
+     180 deg fisheye (640x480) as an equidistant wide-angle camera scaled to HFOV = width / fx, so it has the
+     calibrated fx. Not modelled: k1..k4 and the principal point offset. gz-sensors 8.3.0 publishes a pinhole
+     camera_info and ignores gz_frame_id: bridge only the image and attach the calibration (camera_info_from_file). -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="yubi_camera_gazebo" params="side topic">
+    <gazebo reference="hand_${side}_camera_optical_frame">
+      <sensor name="hand_${side}_camera_color" type="wideanglecamera">
+        <!-- optical frame (z forward, y down) to the gz camera (x forward, z up) -->
+        <pose>0 0 0 ${pi/2} ${-pi/2} 0</pose>
+        <gz_frame_id>hand_${side}_camera_optical_frame</gz_frame_id>
+        <topic>${topic}</topic>
+        <always_on>1</always_on>
+        <visualize>false</visualize>
+        <update_rate>30</update_rate>
+        <camera name="hand_${side}_camera_color">
+          <horizontal_fov>${yubi_cam_width / yubi_cam_fx}</horizontal_fov>
+          <image><width>${yubi_cam_width}</width><height>${yubi_cam_height}</height><format>RGB_INT8</format></image>
+          <lens>
+            <type>equidistant</type>
+            <scale_to_hfov>true</scale_to_hfov>
+            <cutoff_angle>${pi/2}</cutoff_angle>
+            <env_texture_size>1024</env_texture_size>
+          </lens>
+          <clip><near>0.01</near></clip>
+        </camera>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+</robot>

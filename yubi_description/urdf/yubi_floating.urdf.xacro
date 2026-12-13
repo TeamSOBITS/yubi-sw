@@ -7,17 +7,22 @@
   <xacro:arg name="hand_left_type"  default="yubi"/>  <!-- yubi | none -->
   <xacro:arg name="hand_right_type" default="yubi"/>
   <xacro:arg name="variant"         default="lab"/>   <!-- lab | official -->
-  <!-- none (description only) | mock | mujoco | isaac (real servos: not wired yet) -->
+  <!-- none (description only) | mock | mujoco | isaac | gz (real servos: not wired yet) -->
   <xacro:arg name="hardware"        default="none"/>
   <xacro:arg name="namespace"       default="floating_ee"/>  <!-- sims: entities <namespace>_hand_<side> -->
   <xacro:arg name="world_xyz"       default="0 0 0"/>  <!-- base_footprint in the world -->
   <xacro:arg name="world_yaw"       default="0"/>
   <xacro:arg name="head_camera"     default="true"/>   <!-- simulators only -->
+  <!-- gz: the controller_manager's parameters and the pose drive (others: the launch sets them on the server) -->
+  <xacro:arg name="controllers_yaml" default=""/>
+  <xacro:arg name="drive_frequency" default="10"/>
+  <xacro:arg name="drive_max_force" default="50"/>
+  <xacro:arg name="drive_max_torque" default="5"/>
   <xacro:property name="hardware" value="$(arg hardware)"/>
   <xacro:property name="variant" value="$(arg variant)"/>
-  <xacro:property name="sim" value="${hardware in ('mujoco', 'isaac')}"/>
-  <xacro:unless value="${hardware in ('none', 'mock', 'mujoco', 'isaac')}">
-    ${xacro.fatal("yubi_floating: hardware must be none, mock, mujoco or isaac")}
+  <xacro:property name="sim" value="${hardware in ('mujoco', 'isaac', 'gz')}"/>
+  <xacro:unless value="${hardware in ('none', 'mock', 'mujoco', 'isaac', 'gz')}">
+    ${xacro.fatal("yubi_floating: hardware must be none, mock, mujoco, isaac or gz")}
   </xacro:unless>
   <xacro:unless value="${variant in ('lab', 'official')}">${xacro.fatal("yubi_floating: variant must be lab or official")}</xacro:unless>
   <xacro:property name="sides" value="${[s for s, t in (('left', '$(arg hand_left_type)'), ('right', '$(arg hand_right_type)')) if t != 'none']}"/>
@@ -61,7 +66,13 @@
       <parent link="world"/>
       <child link="head_camera_link"/>
     </joint>
-    <link name="head_camera_link"/>
+    <!-- the camera body (Gazebo keeps only links with mass) -->
+    <link name="head_camera_link">
+      <inertial>
+        <mass value="0.1"/>
+        <inertia ixx="1e-4" ixy="0" ixz="0" iyy="1e-4" iyz="0" izz="1e-4"/>
+      </inertial>
+    </link>
     <joint name="head_camera_optical_joint" type="fixed">
       <parent link="head_camera_link"/>
       <child link="head_camera_color_optical_frame"/>
@@ -70,18 +81,18 @@
     <link name="head_camera_color_optical_frame"/>
   </xacro:if>
 
-  <!-- One hardware component per gripper: in a simulator each gripper is its own entity, served by mujoco_sim_server
-       or the Isaac runner (/isaac_sim) -->
+  <!-- One hardware component per gripper: in MuJoCo and Isaac each gripper is its own entity, served by
+       mujoco_sim_server or the Isaac runner (/isaac_sim); in Gazebo the rig is one model with gz_ros2_control -->
   <xacro:macro name="rig_gripper_control" params="side">
     <ros2_control name="hand_${side}_system" type="system">
-      <xacro:if value="${sim}">
+      <xacro:if value="${sim and hardware != 'gz'}">
         <hardware>
           <plugin>mujoco_ros2_control/SimEntitySystem</plugin>
           <param name="entity">$(arg namespace)_hand_${side}</param>
           <param name="server">${'/isaac_sim' if hardware == 'isaac' else '/mujoco_sim_server'}</param>
         </hardware>
       </xacro:if>
-      <xacro:unless value="${sim}">
+      <xacro:unless value="${sim and hardware != 'gz'}">
         <xacro:standalone_hardware hardware="${hardware}"/>
       </xacro:unless>
       <xacro:yubi_ros2_control_joints side="${side}"/>
@@ -91,4 +102,17 @@
     <xacro:if value="${'left' in sides}"><xacro:rig_gripper_control side="left"/></xacro:if>
     <xacro:if value="${'right' in sides}"><xacro:rig_gripper_control side="right"/></xacro:if>
   </xacro:unless>
+
+  <xacro:if value="${hardware == 'gz'}">
+    <xacro:include filename="$(find sobits_sim_worlds)/urdf/floating_rig.gazebo.xacro"/>
+    <xacro:include filename="$(find yubi_description)/urdf/yubi.gazebo.xacro"/>
+    <xacro:floating_rig_gazebo ns="$(arg namespace)" controllers_yaml="$(arg controllers_yaml)"
+                               roots="${dict((s, s + '_mount_link') for s in sides)}"
+                               head_camera="${'$(arg head_camera)' == 'true'}"
+                               world_xyz="$(arg world_xyz)" world_yaw="$(arg world_yaw)"
+                               frequency="$(arg drive_frequency)" max_force="$(arg drive_max_force)"
+                               max_torque="$(arg drive_max_torque)"/>
+    <xacro:if value="${'left' in sides}"><xacro:yubi_camera_gazebo side="left" topic="$(arg namespace)/hand_left_camera/color"/></xacro:if>
+    <xacro:if value="${'right' in sides}"><xacro:yubi_camera_gazebo side="right" topic="$(arg namespace)/hand_right_camera/color"/></xacro:if>
+  </xacro:if>
 </robot>
