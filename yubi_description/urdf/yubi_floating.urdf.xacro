@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!-- The floating rig (robot floating_ee): YUBI grippers (lab or official) and a head camera, no robot, for
      teleoperated data collection. In a simulator each gripper root (<side>_mount_link) and the head camera are free
-     bodies posed by the simulator's pose drive; it publishes world -> root on TF, so their joints are floating here.
+     bodies posed by the simulator's pose drive; it publishes base_footprint -> root on TF, so their joints are floating here.
      Mock: the grippers are fixed to world and there is no head camera. base_footprint is the Quest data frame. -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="yubi_floating">
   <xacro:arg name="hand_left_type"  default="yubi"/>  <!-- yubi | none -->
@@ -45,7 +45,7 @@
 
   <xacro:macro name="rig_gripper" params="side">
     <joint name="${side}_mount_joint" type="${'floating' if sim else 'fixed'}">
-      <parent link="world"/>
+      <parent link="base_footprint"/>
       <child link="${side}_mount_link"/>
       <origin xyz="0 ${0.15 if side == 'left' else -0.15} 0.5" rpy="0 0 0"/>
     </joint>
@@ -63,7 +63,7 @@
   <!-- Head camera (simulators): follows the headset through its pose target -->
   <xacro:if value="${sim and '$(arg head_camera)' == 'true'}">
     <joint name="head_camera_joint" type="floating">
-      <parent link="world"/>
+      <parent link="base_footprint"/>
       <child link="head_camera_link"/>
     </joint>
     <!-- the camera body (Gazebo keeps only links with mass) -->

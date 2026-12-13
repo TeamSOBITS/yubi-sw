@@ -7,12 +7,12 @@ finger trajectories. Description, finger controllers and cameras follow config/y
 - mujoco: each gripper (the exported end effector of yubi_model, mujoco_robot and its other side) and the head
   camera are entities <ns>_hand_<side> / <ns>_head_camera of the running mujoco_sim_server with a pose drive (its
   clamped PD wrench every physics step; the head camera, a mocap body, is set to its target). The server publishes
-  world -> root on TF; the controller_manager runs here with one SimEntitySystem per gripper.
+  base_footprint -> root on TF; the controller_manager runs here with one SimEntitySystem per gripper.
 - isaac: the same entities in the Isaac runner (urdf2usd_ros scripts/isaac_sim.py, /isaac_sim): the grippers' USDs
   (isaac_robot and its other side) with their in-process ros2_control and H.264 graphs off, the head camera from
   <asset_root>/usd/sensors/head_camera; the runner serves the same pose drive, joint topics and TF.
 - gz: the rig is one model (the URDF with the roots' floating joints dropped: sim_launch.gz_free_links) with
-  gz_ros2_control and sobits_sim_worlds' pose drive system (the same drive, TF world -> root); cameras bridged.
+  gz_ros2_control and sobits_sim_worlds' pose drive system (the same drive, TF base_footprint -> root); cameras bridged.
 base_footprint is the Quest data frame, at robot_coords_* in the world.
 """
 import json
@@ -198,8 +198,9 @@ def launch_setup(context):
 
         def drive(name, topic):
             p = f'{DRIVE_PARAMS[simulator]}{name}.'
-            return {p + 'topic': topic, p + 'frame_pose': frame, p + 'frequency': a['drive_frequency'],
-                    p + 'max_force': a['drive_max_force'], p + 'max_torque': a['drive_max_torque']}
+            return {p + 'topic': topic, p + 'frame_pose': frame, p + 'tf_frame': 'base_footprint',
+                    p + 'frequency': a['drive_frequency'], p + 'max_force': a['drive_max_force'],
+                    p + 'max_torque': a['drive_max_torque']}
 
     if simulator == 'gz':
         from sobits_sim_worlds.sim_launch import gz_free_links
