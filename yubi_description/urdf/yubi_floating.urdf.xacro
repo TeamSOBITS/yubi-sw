@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- The floating rig (robot floating_ee): YUBI grippers (lab or official) and a head camera, no robot, for
+<!-- The floating rig (robot yubi_floating): YUBI grippers (lab or official) and a head camera, no robot, for
      teleoperated data collection. In a simulator each gripper root (<side>_mount_link) and the head camera are free
      bodies posed by the simulator's pose drive; it publishes base_footprint -> root on TF, so their joints are floating here.
      Mock: the grippers are fixed to world and there is no head camera. base_footprint is the Quest data frame. -->
@@ -9,7 +9,7 @@
   <xacro:arg name="variant"         default="lab"/>   <!-- lab | official -->
   <!-- none (description only) | mock | mujoco | isaac | gz (real servos: not wired yet) -->
   <xacro:arg name="hardware"        default="none"/>
-  <xacro:arg name="namespace"       default="floating_ee"/>  <!-- sims: entities <namespace>_hand_<side> -->
+  <xacro:arg name="namespace"       default="yubi_floating"/>  <!-- sims: entities <namespace>_hand_<side> -->
   <xacro:arg name="world_xyz"       default="0 0 0"/>  <!-- base_footprint in the world -->
   <xacro:arg name="world_yaw"       default="0"/>
   <xacro:arg name="head_camera"     default="true"/>   <!-- simulators only -->

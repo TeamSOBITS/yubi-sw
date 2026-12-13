@@ -1,11 +1,11 @@
-"""The floating rig with YUBI grippers (floating_ee) for sobits_sim_worlds.sim_launch (sim_minimal): the grippers and
+"""The floating rig with YUBI grippers (yubi_floating) for sobits_sim_worlds.sim_launch (sim_minimal): the grippers and
 a head camera posed by the simulator's pose drive, no robot body. The arguments every robot shares (robot_name,
 world, spawn pose, asset_root, ...) come from sim_launch.common_arguments; robot.launch.py is this package's."""
 import os
 
 from launch.actions import DeclareLaunchArgument
 
-ROBOT_NAME = 'floating_ee'
+ROBOT_NAME = 'yubi_floating'
 BRINGUP_PACKAGE = 'yubi_description'
 ENABLE_TF_PREFIX = 'false'
 ROBOT_COORDS_Z = '0.0'

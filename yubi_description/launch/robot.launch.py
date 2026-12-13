@@ -1,6 +1,6 @@
-"""The floating rig with YUBI grippers (robot floating_ee): included by sim_minimal.launch.py (sobits_sim_worlds
+"""The floating rig with YUBI grippers (robot yubi_floating): included by sim_minimal.launch.py (sobits_sim_worlds
 sim_launch) with simulator:=<sim>, or alone (simulator:=mock: mock hardware, grippers fixed to world; the real
-servos are not wired yet). Teleoperation is sobits_teleop's (robot_name:=floating_ee): it publishes the pose targets
+servos are not wired yet). Teleoperation is sobits_teleop's (robot_name:=yubi_floating): it publishes the pose targets
 <ns>/hand_<side>/pose_target and <ns>/head_camera/pose_target (geometry_msgs/PoseStamped, base_footprint) and the
 finger trajectories. Description, finger controllers and cameras follow config/yubi_floating.robot.yaml.
 
@@ -107,7 +107,7 @@ DRIVE_PARAMS = {'mujoco': 'mujoco_plugins.pose_drives.', 'isaac': 'pose_drives.'
 SIMS = ('mujoco', 'isaac', 'gz')  # gz: the drive is in the model (floating_rig.gazebo.xacro)
 ISAAC_GRAPHS_OFF = 'ROS2_Control,HelperCompressed'
 ARGS = [
-    ('robot_name', 'floating_ee', 'Namespace (the Quest app profile "End effector only")'),
+    ('robot_name', f'{HAND}_floating', 'Namespace (the Quest app profile "End effector only" of this hand)'),
     ('simulator', *SIMULATOR),
     ('robot_coords_x', '0.0', 'base_footprint (Quest data frame) in the world, x [m]'),
     ('robot_coords_y', '0.0', 'y [m]'),
@@ -135,7 +135,7 @@ def controllers_yaml(desc, use_sim_time):
             'joints': list(g.joints), 'command_interfaces': ['position'],
             'state_interfaces': ['position', 'velocity'], 'allow_partial_joints_goal': True}}
     out['/**/controller_manager'] = {'ros__parameters': cm}
-    f = tempfile.NamedTemporaryFile('w', prefix='floating_ee_', suffix='.yaml', delete=False)
+    f = tempfile.NamedTemporaryFile('w', prefix='floating_rig_', suffix='.yaml', delete=False)
     yaml.safe_dump(out, f)
     f.close()
     return f.name, ['joint_state_broadcaster'] + [g.controller for g in desc.groups]
@@ -163,7 +163,7 @@ def launch_setup(context):
     a = dict(context.launch_configurations)
     ns, simulator = a['robot_name'], a['simulator']
     if simulator not in HARDWARE:
-        raise RuntimeError(f"floating_ee ({HAND}): simulator:={simulator} is not supported (yet): "
+        raise RuntimeError(f"{HAND}_floating: simulator:={simulator} is not supported (yet): "
                            f"{' | '.join(HARDWARE)}")
     sim = simulator in SIMS
     hands = {s: a[f'hand_{s}_type'] for s in SIDES}
@@ -246,7 +246,7 @@ def launch_setup(context):
         if head:
             name = f'{ns}_head_camera'
             if mujoco:
-                f = tempfile.NamedTemporaryFile('w', prefix='floating_ee_head_', suffix='.xml', delete=False)
+                f = tempfile.NamedTemporaryFile('w', prefix='floating_rig_head_', suffix='.xml', delete=False)
                 f.write(HEAD_CAMERA)
                 f.close()
                 uri, cam = f.name, f'mujoco_plugins.cameras.{name}/head_camera.'
