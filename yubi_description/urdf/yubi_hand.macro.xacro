@@ -122,13 +122,17 @@
       <xacro:yubi_box_inertial mass="${cam_mass}" x="0.035" y="0.032" z="0.042" xyz="-0.0175 0 0"/>
     </link>
 
+    <!-- Finger limits = its servo (one XM430-W350-R, finger on the output shaft; datasheet at 12 V: stall torque,
+         no-load speed); every simulator enforces them -->
+    <xacro:property name="finger_effort" value="4.1"/>
+    <xacro:property name="finger_velocity" value="4.82"/>
     <!-- Primary finger (driven directly by encoder) -->
     <joint name="${hand_prefix}_right_finger_joint" type="revolute">
       <origin xyz="-0.016 ${-finger_offset_y} 0" rpy="0 0 0"/>
       <parent link="${hand_prefix}_hand_root"/>
       <child link="${hand_prefix}_right_finger_link"/>
       <axis xyz="0 0 -1"/>
-      <limit lower="${finger_lower_limit}" upper="${finger_upper_limit}" effort="5" velocity="2"/>
+      <limit lower="${finger_lower_limit}" upper="${finger_upper_limit}" effort="${finger_effort}" velocity="${finger_velocity}"/>
     </joint>
 
     <link name="${hand_prefix}_right_finger_link">
@@ -181,7 +185,7 @@
       <parent link="${hand_prefix}_hand_root"/>
       <child link="${hand_prefix}_left_finger_link"/>
       <axis xyz="0 0 -1"/>
-      <limit lower="${-finger_upper_limit}" upper="${-finger_lower_limit}" effort="5" velocity="2"/>
+      <limit lower="${-finger_upper_limit}" upper="${-finger_lower_limit}" effort="${finger_effort}" velocity="${finger_velocity}"/>
       <mimic joint="${hand_prefix}_right_finger_joint" multiplier="-1" offset="0"/>
     </joint>
 

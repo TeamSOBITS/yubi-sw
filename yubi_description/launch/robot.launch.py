@@ -126,7 +126,9 @@ ARGS = [
 
 def controllers_yaml(desc, use_sim_time):
     """Finger controllers of the descriptor's groups and the joint_state_broadcaster."""
-    cm = {'update_rate': 100, 'use_sim_time': use_sim_time,
+    # enforce_command_limits: ros2_control clamps the finger commands to the URDF range and velocity, the same in every
+    # simulator (MuJoCo has no joint velocity limit of its own)
+    cm = {'update_rate': 100, 'use_sim_time': use_sim_time, 'enforce_command_limits': True,
           'joint_state_broadcaster': {'type': 'joint_state_broadcaster/JointStateBroadcaster'}}
     out = {}
     for g in desc.groups:
