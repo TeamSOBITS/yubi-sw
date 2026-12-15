@@ -153,10 +153,27 @@ def root_offset(path):
         return [float(v) for v in json.load(f)['articulation_root_in_file'][3][:3]]
 
 
-def spawn(sim, ns, name, uri, xyz, params):
+def tcp_yaw(urdf, root, tcp):
+    """Yaw of the TCP's approach axis (x) in the hand root, from the URDF joint origins between them."""
+    from xml.etree.ElementTree import fromstring
+    joints = {j.find('child').get('link'): j for j in fromstring(urdf).findall('joint')}
+    R, link = [[1.0, 0, 0], [0, 1.0, 0], [0, 0, 1.0]], tcp
+    while link != root:
+        j = joints[link]
+        o = j.find('origin')
+        r, p, y = (float(v) for v in ((o.get('rpy') if o is not None else None) or '0 0 0').split())
+        cr, sr, cp, sp, cy, sy = math.cos(r), math.sin(r), math.cos(p), math.sin(p), math.cos(y), math.sin(y)
+        J = [[cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+             [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr], [-sp, cp * sr, cp * cr]]
+        R = [[sum(J[i][k] * R[k][c] for k in range(3)) for c in range(3)] for i in range(3)]
+        link = j.find('parent').get('link')
+    return math.atan2(R[1][0], R[0][0])
+
+
+def spawn(sim, ns, name, uri, xyz, yaw, params):
     # Isaac: no delete on exit (a delete reloads the world there); sim_minimal reloads it before the next spawn
     return Node(package='sobits_sim_worlds', executable='sim_entity.py', name=f'sim_entity_{name}', output='screen',
-                arguments=['--sim', sim, '--name', name, '--uri', uri, '--pose', *[str(v) for v in xyz], '0.0',
+                arguments=['--sim', sim, '--name', name, '--uri', uri, '--pose', *[str(v) for v in xyz], str(yaw),
                            '--namespace', f'/{ns}', '--timeout', '60', *(['--no-delete'] if sim == 'isaac' else [])]
                 + [x for k, v in params.items() for x in ('--param', f'{k}:={v}')])
 
@@ -194,6 +211,11 @@ def launch_setup(context):
         c, s = math.cos(yaw / 2), math.sin(yaw / 2)
         frame = f'{x} {y} {z} {c} 0 0 {s}'
 
+        # each hand turned so its TCP starts facing base_footprint's x (the operator's forward), whatever the
+        # hand's own frame (EN02-OP: TCP at +-90 deg in its root)
+        tcps = {e.name: e.ee_link for e in desc.ee}
+        hand_yaw = {side: yaw - tcp_yaw(description, ROOT.format(side), tcps[side]) for side in sides}
+
         def world(p):
             return (x + math.cos(yaw) * p[0] - math.sin(yaw) * p[1], y + math.sin(yaw) * p[0] + math.cos(yaw) * p[1],
                     z + p[2])
@@ -206,9 +228,9 @@ def launch_setup(context):
 
     if simulator == 'gz':
         from sobits_sim_worlds.sim_launch import gz_free_links
-        poses = {ROOT.format(side): world(SPAWN[side]) for side in sides}
+        poses = {ROOT.format(side): (*world(SPAWN[side]), hand_yaw[side]) for side in sides}
         if head:
-            poses['head_camera_link'] = world(SPAWN['head'])
+            poses['head_camera_link'] = (*world(SPAWN['head']), yaw)
         image_only, nodes = hand_gz_cameras(a, ns, sides)
         bridged = [c.name for c in desc.cameras if c.name not in image_only]
         actions += [
@@ -243,7 +265,10 @@ def launch_setup(context):
             name = f'{ns}_hand_{side}'
             if mujoco:  # colour only
                 extra = {f'mujoco_plugins.cameras.{name}/hand_{side}_camera.depth_topic': ''}
-            actions.append(spawn(simulator, ns, name, path, [at[i] - offset[i] for i in range(3)],
+            h = hand_yaw[side]  # the root offset in the file turns with the hand
+            off = (math.cos(h) * offset[0] - math.sin(h) * offset[1], math.sin(h) * offset[0] + math.cos(h) * offset[1],
+                   offset[2])
+            actions.append(spawn(simulator, ns, name, path, [at[i] - off[i] for i in range(3)], h,
                                  {**drive(name, f'hand_{side}/pose_target'), **extra}))
         if head:
             name = f'{ns}_head_camera'
@@ -255,7 +280,7 @@ def launch_setup(context):
                 extra = {cam + 'frame_name': 'head_camera_color_optical_frame', cam + 'depth_topic': ''}
             else:  # exported once by urdf2usd_ros scripts/export_camera.py
                 uri = os.path.join(os.path.dirname(exports), 'sensors', 'head_camera', 'head_camera.usda')
-            actions.append(spawn(simulator, ns, name, uri, world(SPAWN['head']),
+            actions.append(spawn(simulator, ns, name, uri, world(SPAWN['head']), yaw,
                                  {**drive(name, 'head_camera/pose_target'), **extra}))
     # MuJoCo, Isaac: SimEntitySystem attaches to the spawned entities (it waits for them while configuring);
     # Gazebo runs the controller_manager in the model (gz_ros2_control)
