@@ -17,17 +17,21 @@ base_frame: world
 joint_states_topic: joint_states
 
 groups:
-  # one servo; <side>_left_finger_joint mirrors it (rack and pinion)
+  # one servo; <side>_left_finger_joint mirrors it (rack and pinion). states: open = the build's finger limit
   - name: hand_left
     controller: hand_left_position_controller
     requires: {side: left}
     uncommanded_joints: [left_left_finger_joint]
     joints: [left_right_finger_joint]
+    states: {initial: {left_right_finger_joint: upper}, open: {left_right_finger_joint: upper},
+             close: {left_right_finger_joint: lower}}
   - name: hand_right
     controller: hand_right_position_controller
     requires: {side: right}
     uncommanded_joints: [right_left_finger_joint]
     joints: [right_right_finger_joint]
+    states: {initial: {right_right_finger_joint: upper}, open: {right_right_finger_joint: upper},
+             close: {right_right_finger_joint: lower}}
 
 sensors:
   # Wrist camera (yubi_frames.xacro): ELP-USBFHD01M-L180 fisheye in its 640x480 mode, calibration config/elp_fisheye_640x480.yaml
