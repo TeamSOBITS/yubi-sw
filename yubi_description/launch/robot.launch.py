@@ -289,13 +289,15 @@ def launch_setup(context):
                             parameters=[yaml_path, {'use_sim_time': sim}],
                             remappings=[('controller_manager/robot_description', 'robot_description')]))
     if sim:
+        # Isaac's wrist cameras: the crop node's image_transport already sends their JPEG (a republisher doubled it)
+        cropped = {f'hand_{side}_camera' for side in sides} if simulator == 'isaac' else set()
         actions += [
             Node(package='image_transport', executable='republish', name=f'{cam.name}_compressed', namespace=ns,
                  output='log',
                  remappings=[('in', f'/{ns}/{cam.color.compressed_topic.rsplit("/", 1)[0]}'),
                              ('out/compressed', f'/{ns}/{cam.color.compressed_topic}')],
                  parameters=[{'use_sim_time': True, 'in_transport': 'raw', 'out_transport': 'compressed'}])
-            for cam in desc.cameras
+            for cam in desc.cameras if cam.name not in cropped
         ]
         if simulator == 'isaac':
             actions += hand_isaac_nodes(a, ns, sides)
