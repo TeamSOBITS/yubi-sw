@@ -263,6 +263,10 @@ class TestNoOpRefactor:
         assert merged.pop("footpedal_node", None) == {"ros__parameters": {}}, (
             "expected footpedal_node presence marker in merged stationary"
         )
+        # The wrist cameras' shared ELP calibration (camera_info_url) came after the legacy layout.
+        for cam in ("left_camera/usb_cam", "right_camera/usb_cam"):
+            assert merged[cam]["ros__parameters"].pop("camera_info_url", "").endswith(
+                "elp_fisheye_640x480.yaml"), cam
         assert merged == legacy, (
             "common + stationary yubi_devices.yaml diverged from legacy"
         )
