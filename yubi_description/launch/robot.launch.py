@@ -107,7 +107,7 @@ DRIVE_PARAMS = {'mujoco': 'mujoco_plugins.pose_drives.', 'isaac': 'pose_drives.'
 SIMS = ('mujoco', 'isaac', 'gz')  # gz: the drive is in the model (floating_rig.gazebo.xacro)
 ISAAC_GRAPHS_OFF = 'ROS2_Control,HelperCompressed'
 ARGS = [
-    ('robot_name', f'{HAND}_floating', 'Namespace (the Quest app profile "End effector only" of this hand)'),
+    ('robot_name', f'{HAND}_floating', 'Namespace (the Quest app's hands-only profile of this hand)'),
     ('simulator', *SIMULATOR),
     ('robot_coords_x', '0.0', 'base_footprint (Quest data frame) in the world, x [m]'),
     ('robot_coords_y', '0.0', 'y [m]'),
