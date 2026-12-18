@@ -19,8 +19,8 @@
   </xacro:unless>
   <xacro:if value="${variant == 'default'}">
     <xacro:include filename="$(find yubi_description)/urdf/yubi_hand.macro.xacro"/>
-    <xacro:macro name="yubi_gripper" params="side">
-      <xacro:yubi_hand hand_prefix="${side}"/>
+    <xacro:macro name="yubi_gripper" params="side bracket:=true">
+      <xacro:yubi_hand hand_prefix="${side}" bracket="${bracket}"/>
     </xacro:macro>
   </xacro:if>
   <xacro:unless value="${variant == 'default'}">
@@ -40,7 +40,7 @@
     <child link="$(arg side)_hand_root"/>
     <origin xyz="0 0 0" rpy="0 0 0"/>
   </joint>
-  <xacro:yubi_gripper side="$(arg side)"/>
+  <xacro:yubi_gripper side="$(arg side)" bracket="false"/>  <!-- no arm: no flange bracket -->
   <xacro:unless value="${variant == 'default'}">
     <xacro:include filename="$(find yubi_description)/urdf/yubi_frames.xacro"/>
     <xacro:yubi_frames_links side="$(arg side)"/>

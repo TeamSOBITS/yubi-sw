@@ -75,7 +75,7 @@
   </xacro:macro>
 
   <!-- side: left | right = AIRoA's yubi_left.xml / yubi_right.xml build -->
-  <xacro:macro name="yubi_gripper" params="side">
+  <xacro:macro name="yubi_gripper" params="side bracket:=true">  <!-- bracket: no arm plate in this build -->
     <xacro:property name="g" value="${yubi_official[side]}"/>
     <!-- Origin at the MJCF body hand_root; axes as the lab build (x to the fingers, z to the camera) -->
     <xacro:yubi_official_link name="${side}_hand_root" side="${side}" part="hand_root" />

@@ -10,7 +10,8 @@ plane is Y = 854.5 mm; the root is 16 mm ahead of the pivots (finger joint origi
 Parts are grouped by material so the URDF can colour them:
   gripper_body.STL    printed parts (PLA black)
   gripper_servo.STL   DYNAMIXEL XM430-W350-R
-  gripper_metal.STL   bracket, shafts, gears, bearings
+  gripper_metal.STL   shafts, gears, bearings
+  gripper_bracket.STL the plate bolted to the arm flange (robots only; yubi_hand bracket:=true)
   camera_elp.STL      ELP-USBFHD01M-L180, in the <side>_hand_cam_link frame (root + 0.0426 m in z)
 Left out: fingers, pads, flaps (the finger meshes cover them), the UR5e flange and all fasteners.
 """
@@ -32,6 +33,7 @@ from OCP.XCAFDoc import XCAFDoc_DocumentTool
 
 ROOT_MM = (854.5, 854.5, 1286.5)      # root origin in the assembly (X, Y, Z)
 CAM_Z = 0.0426                        # hand_cam_link above the root [m]
+BRACKET = ('BRACKET_GRIPPER',)
 BODY = ('BRACKET_DYNAMIXEL', 'CASE', 'UPPER PLATE_CAMERA BKT')
 SERVO = ('DYNAMIXEL',)
 CAMERA = ('USB CAMERA',)
@@ -97,7 +99,7 @@ def main():
     tool.GetFreeShapes(free)
     parts = TDF_LabelSequence()
     tool.GetComponents_s(free.Value(1), parts)
-    groups = {'gripper_body': [], 'gripper_servo': [], 'gripper_metal': [], 'camera_elp': []}
+    groups = {'gripper_body': [], 'gripper_servo': [], 'gripper_metal': [], 'gripper_bracket': [], 'camera_elp': []}
     for i in range(1, parts.Length() + 1):
         label, ref = parts.Value(i), TDF_Label()
         part = name(ref) if tool.GetReferredShape_s(label, ref) else name(label)
@@ -106,7 +108,7 @@ def main():
         tris = triangles(tool.GetShape_s(label))
         if not tris:
             continue
-        key = ('gripper_body' if part.startswith(BODY) else 'gripper_servo' if part.startswith(SERVO)
+        key = ('gripper_bracket' if part.startswith(BRACKET) else 'gripper_body' if part.startswith(BODY) else 'gripper_servo' if part.startswith(SERVO)
                else 'camera_elp' if part.startswith(CAMERA) else 'gripper_metal')
         groups[key] += tris
         print('  {:<40} -> {} ({})'.format(part, key, len(tris)))

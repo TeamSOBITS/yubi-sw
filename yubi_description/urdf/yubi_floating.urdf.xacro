@@ -54,7 +54,7 @@
       <parent link="${side}_mount_link"/>
       <child link="${side}_hand_root"/>
     </joint>
-    <xacro:yubi_gripper side="${side}"/>
+    <xacro:yubi_gripper side="${side}" bracket="false"/>  <!-- no arm: no flange bracket -->
     <xacro:yubi_frames_links side="${side}"/>
   </xacro:macro>
   <xacro:if value="${'left' in sides}"><xacro:rig_gripper side="left"/></xacro:if>
