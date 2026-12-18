@@ -3,7 +3,8 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:property name="palm_size" value="0.044 0.067 0.0735"/>
   <xacro:property name="finger_mesh_dir" value="package://yubi_description/meshes"/>
-  <xacro:property name="finger_lower_limit" value="0.00"/>
+  <!-- 0 = pads parallel (about 20 mm apart); full close -0.115 = pad tips meet (exported collision pads touch at -0.116) -->
+  <xacro:property name="finger_lower_limit" value="-0.115"/>
   <xacro:property name="finger_upper_limit" value="0.94"/>
   <xacro:property name="finger_offset_y" value="0.015"/>
   <xacro:property name="finger_tip_offset_y" value="-0.014"/>
