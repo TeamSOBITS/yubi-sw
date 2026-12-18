@@ -22,6 +22,7 @@
   <xacro:property name="yubi_frames" value="${dict(left=yubi_lab_frames, right=yubi_lab_frames)}"/>
   <!-- Finger open limit (rad), the ros2_control command range -->
   <xacro:property name="yubi_finger_open" value="${finger_upper_limit}"/>
+  <xacro:property name="yubi_finger_closed" value="${finger_lower_limit}"/>
 
   <xacro:macro name="yubi_gripper" params="side">
     <xacro:yubi_hand hand_prefix="${side}" mesh_dir="${yubi_lab_mesh_dir}" finger_parts="true"

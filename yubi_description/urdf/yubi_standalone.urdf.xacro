@@ -30,6 +30,7 @@
   <xacro:include filename="$(find yubi_description)/urdf/yubi.ros2_control.xacro"/>
   <xacro:if value="${variant == 'default'}">
     <xacro:property name="yubi_finger_open" value="${finger_upper_limit}"/>
+    <xacro:property name="yubi_finger_closed" value="${finger_lower_limit}"/>
   </xacro:if>
 
   <link name="world"/>

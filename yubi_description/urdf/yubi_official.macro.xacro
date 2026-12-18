@@ -10,8 +10,10 @@
   <xacro:property name="yubi_official" value="${xacro.load_yaml(yubi_official_dir + '/frames.yaml')}"/>
   <!-- file:// so Gazebo resolves the meshes -->
   <xacro:property name="yubi_official_uri" value="file://${yubi_official_dir}"/>
-  <!-- Finger joint range of the MJCF: 0 = closed (pads parallel), 0.7854 = open; the ros2_control command range -->
+  <!-- Finger joint range: 0 = pads parallel (MJCF zero, kept for Dynamixel compatibility), 0.7854 = open (MJCF);
+       full close -0.10 = pad tips meet (finger collision meshes touch at -0.102), as the real gripper closes -->
   <xacro:property name="yubi_finger_open" value="${yubi_official['right']['right_finger']['range'][1]}"/>
+  <xacro:property name="yubi_finger_closed" value="-0.10"/>
 
   <!-- Frames for the host robot, per side: camera frame on <side>_hand_cam_link (tilted as the MJCF wrist camera,
        set back along the view as yubi-real2sim renders it), grasp centre (MJCF site eef) on <side>_hand_root -->
@@ -96,7 +98,7 @@
       <parent link="${side}_hand_root" />
       <child link="${side}_right_finger_link" />
       <axis xyz="0 0 -1" />
-      <limit lower="${g['right_finger']['range'][0]}" upper="${g['right_finger']['range'][1]}" effort="${finger_effort}" velocity="${finger_velocity}" />
+      <limit lower="${yubi_finger_closed}" upper="${g['right_finger']['range'][1]}" effort="${finger_effort}" velocity="${finger_velocity}" />
     </joint>
     <xacro:yubi_official_link name="${side}_right_finger_link" side="${side}" part="right_finger" />
     <joint name="${side}_right_finger_tip_joint" type="fixed">
@@ -112,7 +114,7 @@
       <parent link="${side}_hand_root" />
       <child link="${side}_left_finger_link" />
       <axis xyz="0 0 -1" />
-      <limit lower="${-g['left_finger']['range'][1]}" upper="${-g['left_finger']['range'][0]}" effort="${finger_effort}" velocity="${finger_velocity}" />
+      <limit lower="${-g['left_finger']['range'][1]}" upper="${-yubi_finger_closed}" effort="${finger_effort}" velocity="${finger_velocity}" />
       <mimic joint="${side}_right_finger_joint" multiplier="-1" offset="0" />
     </joint>
     <xacro:yubi_official_link name="${side}_left_finger_link" side="${side}" part="left_finger" />
