@@ -20,6 +20,7 @@
   <!-- the floating rig (launch/robot.launch.py, sim_minimal.launch.py) -->
   <exec_depend>sobits_robot_descriptor</exec_depend>
   <exec_depend>controller_manager</exec_depend>
+  <exec_depend>mujoco_ros2_control</exec_depend>
   <exec_depend>joint_state_broadcaster</exec_depend>
   <exec_depend>joint_trajectory_controller</exec_depend>
   <exec_depend>image_transport</exec_depend>
